@@ -14,6 +14,7 @@ import {
   PuzzlePieceIcon,
   UserGroupIcon,
   PlayIcon,
+  ChevronDownIcon,
 } from "@heroicons/react/24/outline";
 import {
   calculateOverallPlayerStats,
@@ -268,22 +269,28 @@ const Dashboard: React.FC = () => {
                 className="p-2 w-16 border border-gray-300 rounded-md text-sm"
               />
             </div>
-            <select
-              value={selectedYear || ""}
-              onChange={(e) =>
-                setSelectedYear(
-                  e.target.value ? Number(e.target.value) : undefined
-                )
-              }
-              className="p-2 border border-gray-300 rounded-md text-sm"
-            >
-              <option value="">All Time</option>
-              {getAvailableYears(gamePlays).map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                value={selectedYear || ""}
+                onChange={(e) =>
+                  setSelectedYear(
+                    e.target.value ? Number(e.target.value) : undefined
+                  )
+                }
+                className="appearance-none p-2 pr-8 border border-gray-300 rounded-md text-sm"
+              >
+                <option value="">All Time</option>
+                {getAvailableYears(gamePlays).map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+              <ChevronDownIcon
+                className="w-4 h-4 text-gray-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+            </div>
           </div>
 
           <div className="divide-y">

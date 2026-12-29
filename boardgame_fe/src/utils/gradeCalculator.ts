@@ -24,25 +24,28 @@ export const getRankGradePoint = (
 };
 
 export const getGradeLabel = (gradePoint: number): string => {
-  if (gradePoint >= 8.5) return "A+";
-  if (gradePoint >= 8.0) return "A";
-  if (gradePoint >= 7.5) return "A-";
-  if (gradePoint >= 7.0) return "B+";
-  if (gradePoint >= 6.5) return "B";
-  if (gradePoint >= 6.0) return "B-";
-  if (gradePoint >= 5.5) return "C+";
-  if (gradePoint >= 5.0) return "C";
-  if (gradePoint >= 4.5) return "C-";
+  if (gradePoint >= 7.5) return "A+";
+  if (gradePoint >= 7.0) return "A";
+  if (gradePoint >= 6.5) return "A-";
+  if (gradePoint >= 6.0) return "B+";
+  if (gradePoint >= 5.5) return "B";
+  if (gradePoint >= 5.0) return "B-";
+  if (gradePoint >= 4.5) return "C+";
+  if (gradePoint >= 4.0) return "C";
   return "D";
 };
 
 export const getGradeColor = (grade: number): string => {
   if (!grade && grade !== 0) return "text-gray-500";
 
-  if (grade < 4.5) return "text-red-500";
-  if (grade < 6) return "text-orange-500";
-  if (grade < 7.5) return "text-yellow-500";
-  return "text-green-500";
+  if (grade < 4.0) return "text-red-500";
+  if (grade < 5.0) return "text-orange-500";
+  if (grade < 5.5) return "text-yellow-400";
+  if (grade < 6.0) return "text-yellow-500";
+  if (grade < 6.5) return "text-yellow-600";
+  if (grade < 7.0) return "text-green-400";
+  if (grade < 7.5) return "text-green-500";
+  return "text-green-600";
 };
 
 export interface PlayerGameStats {

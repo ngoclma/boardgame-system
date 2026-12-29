@@ -1,17 +1,34 @@
 export const cleanDescription = (text: string): string => {
-  // Create a temporary element to decode HTML entities
-  const doc = new DOMParser().parseFromString(text, "text/html");
+  if (!text) return "";
+
+  const htmlText = text
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/p>/gi, "\n\n")
+    .replace(/<\/div>/gi, "\n");
+
+  const doc = new DOMParser().parseFromString(htmlText, "text/html");
   let cleanText = doc.body.textContent || "";
 
-  // Replace common XML/HTML entities
   cleanText = cleanText
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#10;/g, "\n")
-    .replace(/\r\n/g, "\n")
-    .replace(/\n\n+/g, "\n\n"); // Replace multiple newlines with double newline
+    .replace(/&#(\d+);?/g, (_, codePoint: string) => {
+      const value = Number(codePoint);
+      return Number.isFinite(value) ? String.fromCodePoint(value) : "";
+    })
+    .replace(/&#x([0-9a-f]+);?/gi, (_, codePoint: string) => {
+      const value = parseInt(codePoint, 16);
+      return Number.isFinite(value) ? String.fromCodePoint(value) : "";
+    })
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;|&#39;/gi, "'")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&nbsp;/gi, " ");
 
-  return cleanText;
+  return cleanText
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\t ]+\n/g, "\n")
+    .replace(/\n[\t ]+/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 };

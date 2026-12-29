@@ -7,6 +7,9 @@ import { importBGGCollection } from "../api/importBgg";
 import { useGames, useGamePlays } from '../hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { calculateAveragePlayTimeByPlayerCount } from "../utils/calculations";
+import { formatDate } from "../utils/formatters";
+import { cleanDescription } from "../utils/textUtils";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 
 const GameLibrary: React.FC = () => {
   const queryClient = useQueryClient();
@@ -18,7 +21,12 @@ const GameLibrary: React.FC = () => {
   } = useGamePlays();
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState<
-    "name" | "avg_play_time" | "actual_play_time_asc" | "actual_play_time_desc"
+    | "name"
+    | "avg_play_time"
+    | "actual_play_time_asc"
+    | "actual_play_time_desc"
+    | "last_played_recent"
+    | "last_played_oldest"
   >("name");
   const [playerCount, setPlayerCount] = useState(2);
   const [importing, setImporting] = useState(false);
@@ -29,6 +37,18 @@ const GameLibrary: React.FC = () => {
   const selectedPlayerCount = availablePlayerCounts.includes(playerCount)
     ? playerCount
     : availablePlayerCounts[0] ?? playerCount;
+
+  const getLastPlayedDate = (gameId: number): Date | null => {
+    const dates = gamePlays
+      .filter((play) => play.game_id === gameId)
+      .map((play) => play.start_time || play.end_time || play.created_at)
+      .filter((date): date is string => Boolean(date))
+      .map((date) => new Date(date))
+      .filter((date) => !Number.isNaN(date.getTime()));
+
+    if (dates.length === 0) return null;
+    return new Date(Math.max(...dates.map((date) => date.getTime())));
+  };
 
   const handleBGGImport = async () => {
     try {
@@ -55,6 +75,19 @@ const GameLibrary: React.FC = () => {
     .sort((a, b) => {
       if (sortBy === "name") return a.name.localeCompare(b.name);
       if (sortBy === "avg_play_time") return b.avg_play_time - a.avg_play_time;
+
+      if (sortBy === "last_played_recent" || sortBy === "last_played_oldest") {
+        const aLastPlayed = getLastPlayedDate(a.game_id);
+        const bLastPlayed = getLastPlayedDate(b.game_id);
+
+        if (!aLastPlayed && !bLastPlayed) return a.name.localeCompare(b.name);
+        if (!aLastPlayed) return 1;
+        if (!bLastPlayed) return -1;
+
+        return sortBy === "last_played_recent"
+          ? bLastPlayed.getTime() - aLastPlayed.getTime()
+          : aLastPlayed.getTime() - bLastPlayed.getTime();
+      }
 
       const aAverage = calculateAveragePlayTimeByPlayerCount(
         gamePlays.filter((play) => play.game_id === a.game_id)
@@ -93,7 +126,7 @@ const GameLibrary: React.FC = () => {
         </button>
       </div>
 
-      <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="mb-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <input
           type="text"
           placeholder="Search games..."
@@ -101,45 +134,62 @@ const GameLibrary: React.FC = () => {
           onChange={(e) => setSearchTerm(e.target.value)}
           className="flex-1 px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
-        <select
-          value={sortBy}
-          onChange={(e) =>
-            setSortBy(
-              e.target.value as
-                | "name"
-                | "avg_play_time"
-                | "actual_play_time_asc"
-                | "actual_play_time_desc"
-            )
-          }
-          className="px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          <option value="name">Sort by Name</option>
-          <option value="avg_play_time">Sort by Catalog Play Time</option>
-          <option value="actual_play_time_asc" disabled={availablePlayerCounts.length === 0}>
-            Actual Play Time: Shortest to Longest
-          </option>
-          <option value="actual_play_time_desc" disabled={availablePlayerCounts.length === 0}>
-            Actual Play Time: Longest to Shortest
-          </option>
-        </select>
-        {availablePlayerCounts.length > 0 && (
+        <div className="relative">
           <select
-            value={selectedPlayerCount}
-            onChange={(e) => setPlayerCount(Number(e.target.value))}
-            className="px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            value={sortBy}
+            onChange={(e) =>
+              setSortBy(
+                e.target.value as
+                  | "name"
+                  | "avg_play_time"
+                  | "actual_play_time_asc"
+                  | "actual_play_time_desc"
+                  | "last_played_recent"
+                  | "last_played_oldest"
+              )
+            }
+            className="w-full appearance-none px-4 py-2 pr-10 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
-            {availablePlayerCounts.map((count) => (
-              <option key={count} value={count}>
-                Display actual time for {count} players
-              </option>
-            ))}
+            <option value="name">Sort by Name</option>
+            <option value="avg_play_time">Sort by Catalog Play Time</option>
+            <option value="actual_play_time_asc" disabled={availablePlayerCounts.length === 0}>
+              Actual Play Time: Shortest to Longest
+            </option>
+            <option value="actual_play_time_desc" disabled={availablePlayerCounts.length === 0}>
+              Actual Play Time: Longest to Shortest
+            </option>
+            <option value="last_played_recent">Last Played: Nearest to Furthest</option>
+            <option value="last_played_oldest">Last Played: Furthest to Nearest</option>
           </select>
+          <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+            <ChevronDownIcon className="w-5 h-5 text-gray-400" aria-hidden="true" />
+          </div>
+        </div>
+        {availablePlayerCounts.length > 0 && (
+          <div className="relative w-full">
+            <select
+              value={selectedPlayerCount}
+              onChange={(e) => setPlayerCount(Number(e.target.value))}
+              className="w-full appearance-none px-4 py-2 pr-10 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              {availablePlayerCounts.map((count) => (
+                <option key={count} value={count}>
+                  Display actual time for {count} players
+                </option>
+              ))}
+            </select>
+            <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+              <ChevronDownIcon className="w-5 h-5 text-gray-400" aria-hidden="true" />
+            </div>
+          </div>
         )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredAndSortedGames.map((game) => (
+        {filteredAndSortedGames.map((game) => {
+          const lastPlayed = getLastPlayedDate(game.game_id);
+
+          return (
           <Card key={game.game_id} className="transition-all duration-300 hover:ring-4 hover:ring-blue-600 hover:ring-opacity-50 rounded-lg">
             <Link
               to={`/games/${game.game_id}`}
@@ -153,7 +203,7 @@ const GameLibrary: React.FC = () => {
                     className="w-full h-64 object-cover rounded-t-lg"
                     onError={(e) => {
                       const target = e.target as HTMLImageElement;
-                      target.src = "/placeholder-game.png"; // Add a placeholder image
+                      target.src = "/placeholder-game.png";
                     }}
                   />
                 ) : (
@@ -172,13 +222,19 @@ const GameLibrary: React.FC = () => {
                 <div className="mt-1 text-sm font-medium text-blue-600">
                   Actual ({selectedPlayerCount} players): {getActualPlayTime(game.game_id) ?? "No plays"} min
                 </div>
-                <p className="mt-2 text-sm text-gray-600 line-clamp-2">
-                  {game.description}
+                <div className="mt-1 text-sm font-medium text-gray-700">
+                  Last played: {lastPlayed ? formatDate(lastPlayed.toISOString()) : "Never"}
+                </div>
+                <p className="mt-2 text-sm text-gray-600 line-clamp-2 whitespace-pre-wrap">
+                  {game.description
+                    ? cleanDescription(game.description)
+                    : "No description available"}
                 </p>
               </div>
             </Link>
           </Card>
-        ))}
+          );
+        })}
       </div>
 
       {filteredAndSortedGames.length === 0 && (

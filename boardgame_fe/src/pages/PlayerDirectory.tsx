@@ -9,6 +9,7 @@ import {
   getGradeColor,
 } from "../utils/gradeCalculator";
 import { useGames, usePlayers, useGamePlays } from "../hooks";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 
 const PlayerDirectory: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -75,17 +76,20 @@ const PlayerDirectory: React.FC = () => {
           onChange={(e) => setSearchTerm(e.target.value)}
           className="flex-1 px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
-        <select
-          value={sortBy}
-          onChange={(e) =>
-            setSortBy(e.target.value as "name" | "plays" | "wins")
-          }
-          className="px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          <option value="name">Sort by Name</option>
-          <option value="plays">Sort by Games Played</option>
-          <option value="wins">Sort by Wins</option>
-        </select>
+        <div className="relative w-full">
+          <select
+            value={sortBy}
+            onChange={(e) =>
+              setSortBy(e.target.value as "name" | "plays" | "wins")
+            }
+            className="w-full appearance-none px-4 py-2 pr-10 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="name">Sort by Name</option>
+            <option value="plays">Sort by Games Played</option>
+            <option value="wins">Sort by Wins</option>
+          </select>
+          <ChevronDownIcon className="w-5 h-5 absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none" />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
