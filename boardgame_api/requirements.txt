@@ -1,10 +1,9 @@
- 
 Flask 
 Flask-Cors 
 Flask-Migrate 
 Flask-SQLAlchemy 
 gunicorn 
-psycopg2  
+psycopg[binary]
 requests 
 SQLAlchemy 
 python-dotenv
