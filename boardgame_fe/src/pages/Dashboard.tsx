@@ -34,7 +34,7 @@ const Dashboard: React.FC = () => {
 
   const { data: games = [], isLoading: gamesLoading } = useQuery({
     queryKey: ["games"],
-    queryFn: getGames,
+    queryFn: () => getGames(),
   });
 
   const { data: players = [], isLoading: playersLoading } = useQuery({

@@ -1,3 +1,9 @@
+export interface GameCategory {
+    category_id: number;
+    name: string;
+    bgg_id?: number;
+}
+
 export interface Game {
     game_id: number;
     name: string;
@@ -11,5 +17,7 @@ export interface Game {
     bgg_id?: number;
     comments?: string;
     complexity: number;
+    game_type?: string;
+    categories?: GameCategory[];
     created_at?: string;
 }

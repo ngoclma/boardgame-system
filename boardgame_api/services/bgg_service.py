@@ -4,7 +4,7 @@ import os
 from models.game import Game
 from extensions import db
 from datetime import datetime
-from services.game_service import fetch_game_from_bgg
+from services.game_service import fetch_game_from_bgg, sync_game_categories
 import time
 
 def import_bgg_collection(username):
@@ -66,10 +66,12 @@ def import_bgg_collection(username):
                 avg_play_time=bgg_data['avg_play_time'],
                 image_url=bgg_data['image_url'],
                 complexity=bgg_data['averageweight'],
+                game_type=bgg_data.get('game_type'),
                 created_at=datetime.utcnow()
             )
             
             db.session.add(game)
+            sync_game_categories(game, bgg_data.get('categories'))
             added_games.append(game)
             print(f"Successfully imported {game.name} with metadata")
             

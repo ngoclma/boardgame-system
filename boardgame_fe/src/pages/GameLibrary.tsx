@@ -4,7 +4,7 @@ import Card from "../components/common/Card";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 import ErrorMessage from "../components/common/ErrorMessage";
 import { importBGGCollection } from "../api/importBgg";
-import { useGames, useGamePlays } from '../hooks';
+import { useGames, useGamePlays, useGameCategories } from '../hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { calculateAveragePlayTimeByPlayerCount } from "../utils/calculations";
 import { formatDate } from "../utils/formatters";
@@ -13,12 +13,22 @@ import { ChevronDownIcon } from "@heroicons/react/24/outline";
 
 const GameLibrary: React.FC = () => {
   const queryClient = useQueryClient();
-  const { data: games = [], isLoading: gamesLoading, error: gamesError } = useGames();
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
+  const {
+    data: games = [],
+    isLoading: gamesLoading,
+    error: gamesError,
+  } = useGames({ categories: selectedCategoryIds });
   const {
     data: gamePlays = [],
     isLoading: playsLoading,
     error: playsError,
   } = useGamePlays();
+  const {
+    data: categories = [],
+    isLoading: categoriesLoading,
+    error: categoriesError,
+  } = useGameCategories();
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState<
     | "name"
@@ -37,6 +47,14 @@ const GameLibrary: React.FC = () => {
   const selectedPlayerCount = availablePlayerCounts.includes(playerCount)
     ? playerCount
     : availablePlayerCounts[0] ?? playerCount;
+
+    const toggleCategory = (categoryId: number) => {
+    setSelectedCategoryIds((current) =>
+      current.includes(categoryId)
+        ? current.filter((id) => id !== categoryId)
+        : [...current, categoryId]
+    );
+  };
 
   const getLastPlayedDate = (gameId: number): Date | null => {
     const dates = gamePlays
@@ -108,9 +126,9 @@ const GameLibrary: React.FC = () => {
         gamePlays.filter((play) => play.game_id === gameId)
       )[selectedPlayerCount];
 
-    if (gamesLoading || playsLoading) return <LoadingSpinner />;
-    if (gamesError || playsError) {
-      return <ErrorMessage message={(gamesError || playsError as Error).message} />;
+    if (gamesLoading || playsLoading || categoriesLoading) return <LoadingSpinner />;
+    if (gamesError || playsError || categoriesError) {
+      return <ErrorMessage message={(gamesError || playsError || categoriesError as Error).message} />;
     }
 
   return (
@@ -183,6 +201,47 @@ const GameLibrary: React.FC = () => {
             </div>
           </div>
         )}
+        <details className="relative">
+          <summary className="w-full list-none cursor-pointer rounded-md border px-4 py-2 pr-10 flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <span>
+              {selectedCategoryIds.length === 0
+                ? "Filter by Category"
+                : `${selectedCategoryIds.length} category${selectedCategoryIds.length === 1 ? "" : "ies"} selected`}
+            </span>
+            <ChevronDownIcon className="w-5 h-5 text-gray-400" aria-hidden="true" />
+          </summary>
+          <div className="absolute z-20 mt-2 w-full max-h-64 overflow-y-auto rounded-md border border-gray-200 bg-white p-2 shadow-lg">
+            {categoriesLoading ? (
+              <p className="px-2 py-1 text-sm text-gray-500">Loading categories...</p>
+            ) : categories.length === 0 ? (
+              <p className="px-2 py-1 text-sm text-gray-500">No categories available</p>
+            ) : (
+              categories.map((category) => (
+                <label
+                  key={category.category_id}
+                  className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-gray-50"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedCategoryIds.includes(category.category_id)}
+                    onChange={() => toggleCategory(category.category_id)}
+                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span>{category.name}</span>
+                </label>
+              ))
+            )}
+            {selectedCategoryIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategoryIds([])}
+                className="mt-2 w-full rounded px-2 py-1.5 text-sm text-blue-600 hover:bg-blue-50"
+              >
+                Clear categories
+              </button>
+            )}
+          </div>
+        </details>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -213,7 +272,26 @@ const GameLibrary: React.FC = () => {
                 )}
               </div>
               <div className="p-4">
-                <h2 className="text-xl font-bold mb-2">{game.name}</h2>
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <h2 className="text-xl font-bold">{game.name}</h2>
+                  {game.game_type === "boardgameexpansion" && (
+                    <span className="rounded-full bg-purple-100 px-2 py-0.5 text-xs font-semibold text-purple-700">
+                      Expansion
+                    </span>
+                  )}
+                </div>
+                {game.categories && game.categories.length > 0 && (
+                  <div className="mb-2 flex flex-wrap gap-1.5">
+                    {game.categories.map((category) => (
+                      <span
+                        key={category.category_id}
+                        className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700"
+                      >
+                        {category.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <p className="text-gray-600 mb-2">{game.publisher}</p>
                 <p className="text-sm text-gray-500">{game.release_year}</p>
                 <div className="mt-4 text-sm text-gray-600">

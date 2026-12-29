@@ -1,4 +1,5 @@
 from . import db
+from .game_category import game_category
 from datetime import datetime
 
 class Game(db.Model):
@@ -17,9 +18,16 @@ class Game(db.Model):
     comment = db.Column(db.Text)
     complexity = db.Column(db.Numeric(5, 2))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    game_type = db.Column(db.Text)
     
     # Relationships
     plays = db.relationship('GamePlay', backref='game', lazy=True)
+    categories = db.relationship(
+        'GameCategory',
+        secondary=game_category,
+        backref=db.backref('games', lazy='dynamic'),
+        lazy='selectin',
+    )
     
     def to_dict(self):
         return {
@@ -35,5 +43,7 @@ class Game(db.Model):
             'publisher': self.publisher,
             'complexity': self.complexity,
             'comment': self.comment,
+            'game_type': self.game_type,
+            'categories': [category.to_dict() for category in sorted(self.categories, key=lambda item: item.name.lower())],
             'created_at': self.created_at.isoformat() if self.created_at else None
         }

@@ -1,11 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
-import { getGames, getGame } from "../api/gameApi";
+import { getGames, getGame, getGameCategories } from "../api/gameApi";
 
-export const useGames = () => {
+export const useGames = (filters?: {
+  gameType?: string;
+  categories?: Array<number | string>;
+}) => {
   return useQuery({
-    queryKey: ["games"],
-    queryFn: getGames,
+    queryKey: ["games", filters?.gameType ?? null, filters?.categories ?? []],
+    queryFn: () => getGames(filters),
     staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+};
+
+export const useGameCategories = () => {
+  return useQuery({
+    queryKey: ["gameCategories"],
+    queryFn: getGameCategories,
+    staleTime: 5 * 60 * 1000,
   });
 };
 

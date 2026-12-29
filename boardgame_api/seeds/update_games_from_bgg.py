@@ -6,7 +6,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app import app
 from extensions import db
 from models.game import Game
-from services.game_service import fetch_game_from_bgg
+from services.game_service import fetch_game_from_bgg, sync_game_categories
 import time
 
 def update_games_from_bgg():
@@ -30,13 +30,16 @@ def update_games_from_bgg():
                 
                 if bgg_data:
                     # Update game attributes
-                    # game.description = bgg_data['description'] or game.description
-                    # game.min_players = bgg_data['min_players'] or game.min_players
-                    # game.max_players = bgg_data['max_players'] or game.max_players
-                    # game.avg_play_time = bgg_data['avg_play_time'] or game.avg_play_time
-                    # game.image_url = bgg_data['image_url'] or game.image_url
-                    game.complexity = bgg_data['averageweight'] or game.averageweight
-                    
+                    game.description = bgg_data.get('description') or game.description
+                    game.min_players = bgg_data.get('min_players') or game.min_players
+                    game.max_players = bgg_data.get('max_players') or game.max_players
+                    game.avg_play_time = bgg_data.get('avg_play_time') or game.avg_play_time
+                    game.image_url = bgg_data.get('image_url') or game.image_url
+                    game.complexity = bgg_data.get('averageweight') or game.complexity
+                    game.game_type = bgg_data.get('game_type') or game.game_type
+                    game.categories = []
+                    sync_game_categories(game, bgg_data.get('categories'))
+
                     db.session.add(game)
                     updated_count += 1
                     print(f"Successfully updated {game.name}")

@@ -2,15 +2,57 @@ import requests
 import xml.etree.ElementTree as ET
 import os
 from models.game import Game
+from models.game_category import GameCategory
 from app import db
 
-def get_all_games():
-    """Get all games from database"""
-    return Game.query.all()
+def get_all_games(game_type=None, categories=None):
+    """Get games, optionally filtered by game type and categories."""
+    query = Game.query
+
+    if game_type:
+        query = query.filter(Game.game_type == game_type)
+
+    for category in categories or []:
+        value = category.strip()
+        if not value:
+            continue
+        try:
+            category_id = int(value)
+            query = query.filter(Game.categories.any(GameCategory.category_id == category_id))
+        except ValueError:
+            query = query.filter(Game.categories.any(GameCategory.name.ilike(value)))
+
+    return query.order_by(Game.name.asc()).all()
 
 def get_game_by_id(game_id):
     """Get a game by ID"""
     return Game.query.get(game_id)
+
+def sync_game_categories(game, category_data):
+    """Create missing categories and link them to a game."""
+    categories = []
+    for item in category_data or []:
+        bgg_id = item.get('bgg_id')
+        name = (item.get('name') or '').strip()
+        if not name:
+            continue
+
+        category = None
+        if bgg_id:
+            category = GameCategory.query.filter_by(bgg_id=bgg_id).first()
+        if category is None:
+            category = GameCategory.query.filter(db.func.lower(GameCategory.name) == name.lower()).first()
+        if category is None:
+            category = GameCategory(name=name, bgg_id=bgg_id)
+            db.session.add(category)
+
+        if bgg_id and category.bgg_id is None:
+            category.bgg_id = bgg_id
+        if category not in game.categories:
+            game.categories.append(category)
+        categories.append(category)
+
+    return categories
 
 def fetch_game_from_bgg(bgg_id):
     """Fetch game data from BoardGameGeek API"""
@@ -56,7 +98,18 @@ def fetch_game_from_bgg(bgg_id):
         image = item.find('.//image')
         release_year = item.find('.//yearpublished')
         averageweight = item.find('.//averageweight')
-        
+
+        game_type = item.get('type') or item.get('subtype') or 'boardgame'
+        category_links = item.findall('.//link[@type="boardgamecategory"]')
+        game_categories = [
+            {
+                'bgg_id': int(link.get('id')) if link.get('id') else None,
+                'name': link.get('value'),
+            }
+            for link in category_links
+            if link.get('value')
+        ]
+
         return {
             'name': name.get('value') if name is not None else '',
             'description': description.text if description is not None else '',
@@ -66,8 +119,14 @@ def fetch_game_from_bgg(bgg_id):
             'image_url': image.text if image is not None else '',
             'bgg_id': bgg_id,
             'release_year': int(release_year.get('value')) if release_year is not None else None,
-            'averageweight': float(averageweight.get('value')) if averageweight is not None else None
+            'averageweight': float(averageweight.get('value')) if averageweight is not None else None,
+            'game_type': game_type,
+            'categories': game_categories
         }
     except Exception as e:
         print(f"Error fetching data from BGG: {e}")
         return None
+
+def get_all_categories():
+    """Get all known game categories."""
+    return GameCategory.query.order_by(GameCategory.name.asc()).all()
